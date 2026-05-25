@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Công Việc | K66 – BTTH03</title>
+    <meta name="description" content="Ứng dụng quản lý công việc cá nhân với đầy đủ chức năng CRUD, trạng thái hoàn thành, lưu localStorage.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:       #071018;
+            --bg2:      #0c1a24;
+            --card:     rgba(255,255,255,0.04);
+            --card-h:   rgba(255,255,255,0.08);
+            --accent:   #00d4aa;
+            --accent-d: #00a882;
+            --accent-l: #5eead4;
+            --danger:   #ef4444;
+            --warn:     #f59e0b;
+            --hi:       #ff6b6b;
+            --med:      #fbbf24;
+            --low:      #4ade80;
+            --done-bg:  rgba(255,255,255,0.025);
+            --t1:  #e0f2fe;
+            --t2:  #94a3b8;
+            --t3:  #4a6070;
+            --border:   rgba(255,255,255,0.07);
+            --border-a: rgba(0,212,170,0.3);
+            --r:   12px;
+            --rl:  16px;
+            --tr:  all 0.25s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--t1);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: ''; position: fixed; top: -25%; right: -15%;
+            width: 55%; height: 55%;
+            background: radial-gradient(circle, rgba(0,212,170,0.1) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+        }
+        body::after {
+            content: ''; position: fixed; bottom: -20%; left: -10%;
+            width: 50%; height: 50%;
+            background: radial-gradient(circle, rgba(99,102,241,0.07) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 28px 24px; position: relative; z-index: 1; }
+
+        /* ── NAV ── */
+        .topnav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 24px; background: rgba(7,16,24,0.95);
+            border-bottom: 1px solid var(--border); backdrop-filter: blur(16px);
+            position: sticky; top: 0; z-index: 500;
+        }
+        .nav-brand { font-weight: 700; font-size: 15px; color: var(--accent-l); }
+        .nav-links { display: flex; gap: 8px; }
+        .nav-link {
+            padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+            text-decoration: none; color: var(--t2); transition: var(--tr);
+        }
+        .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--t1); }
+        .nav-link.active { background: rgba(0,212,170,0.12); color: var(--accent-l); }
+
+        /* ── HEADER ── */
+        .page-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border);
+        }
+        .header-left { display: flex; align-items: center; gap: 16px; }
+        .header-icon {
+            width: 56px; height: 56px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-d));
+            border-radius: 16px; display: flex; align-items: center;
+            justify-content: center; font-size: 26px;
+            box-shadow: 0 0 28px rgba(0,212,170,0.4);
+        }
+        .header-title h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+        .header-title p  { font-size: 13px; color: var(--t3); margin-top: 3px; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+        }
+        .badge-teal { background: rgba(0,212,170,0.12); color: var(--accent-l); border: 1px solid var(--border-a); }
+
+        /* ── STATS ── */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 16px; margin-bottom: 28px;
+        }
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--r); padding: 20px;
+            display: flex; align-items: center; gap: 16px;
+            transition: var(--tr); backdrop-filter: blur(12px);
+        }
+        .stat-card:hover { background: var(--card-h); border-color: var(--border-a); transform: translateY(-2px); }
+        .stat-icon {
+            width: 50px; height: 50px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+        }
+        .si-teal   { background: rgba(0,212,170,0.13); }
+        .si-green  { background: rgba(74,222,128,0.13); }
+        .si-yellow { background: rgba(251,191,36,0.13); }
+        .si-red    { background: rgba(239,68,68,0.13); }
+        .stat-value { font-size: 30px; font-weight: 800; line-height: 1; }
+        .stat-label { font-size: 12px; color: var(--t3); margin-top: 4px; }
+
+        /* ── TOOLBAR ── */
+        .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .toolbar-info { font-size: 14px; color: var(--t2); }
+
+        /* ── BUTTONS ── */
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 20px; border: none; border-radius: var(--r);
+            font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: var(--tr); outline: none;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-d));
+            color: #0a1a14; box-shadow: 0 4px 16px rgba(0,212,170,0.35);
+        }
+        .btn-primary:hover { box-shadow: 0 6px 24px rgba(0,212,170,0.5); transform: translateY(-1px); }
+        .btn-success { background: linear-gradient(135deg,#22c55e,#16a34a); color:white; }
+        .btn-danger  { background: linear-gradient(135deg,#ef4444,#dc2626); color:white; }
+        .btn-ghost   { background: var(--card); color: var(--t2); border: 1px solid var(--border); }
+        .btn-ghost:hover { border-color: var(--border-a); color: var(--t1); }
+
+        /* ── TASK CARDS ── */
+        #task-list {
+            display: flex; flex-direction: column; gap: 14px;
+        }
+
+        .task-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--rl); padding: 20px 22px;
+            display: flex; align-items: flex-start; gap: 16px;
+            transition: var(--tr); backdrop-filter: blur(10px);
+            position: relative; overflow: hidden;
+        }
+        .task-card::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+            width: 4px; border-radius: 4px 0 0 4px;
+        }
+        .task-card.pri-high::before   { background: var(--hi); }
+        .task-card.pri-medium::before { background: var(--med); }
+        .task-card.pri-low::before    { background: var(--low); }
+
+        .task-card:hover { background: var(--card-h); border-color: rgba(0,212,170,0.15); transform: translateY(-1px); }
+        .task-card.done  { background: var(--done-bg); opacity: 0.7; }
+        .task-card.done .task-title { text-decoration: line-through; color: var(--t3); }
+
+        /* Checkbox toggle */
+        .task-check {
+            width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+            border: 2px solid var(--t3); background: transparent;
+            cursor: pointer; transition: var(--tr); margin-top: 2px;
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+        }
+        .task-check.checked {
+            background: linear-gradient(135deg, var(--accent), var(--accent-d));
+            border-color: var(--accent); color: #071018;
+        }
+
+        .task-body { flex: 1; min-width: 0; }
+        .task-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+        .task-title { font-size: 15px; font-weight: 700; color: var(--t1); word-break: break-word; }
+        .task-desc  { font-size: 13px; color: var(--t2); line-height: 1.6; margin-bottom: 10px; }
+        .task-meta  { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+        .tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600;
+        }
+        .tag-hi  { background: rgba(255,107,107,0.15); color: #ff8c8c; border: 1px solid rgba(255,107,107,0.25); }
+        .tag-med { background: rgba(251,191,36,0.13);  color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+        .tag-low { background: rgba(74,222,128,0.13);  color: #4ade80; border: 1px solid rgba(74,222,128,0.2); }
+        .tag-done{ background: rgba(0,212,170,0.12);   color: var(--accent-l); border: 1px solid var(--border-a); }
+        .tag-todo{ background: rgba(148,163,184,0.1);  color: var(--t2); border: 1px solid rgba(148,163,184,0.2); }
+        .tag-date{ background: rgba(99,102,241,0.1);   color: #a5b4fc; border: 1px solid rgba(99,102,241,0.2); }
+        .tag-over{ background: rgba(239,68,68,0.12);   color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+
+        .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+        .act-btn {
+            padding: 6px 12px; border: none; border-radius: 8px;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            transition: var(--tr); font-family: 'Inter', sans-serif;
+        }
+        .act-btn:hover { transform: translateY(-1px); }
+        .act-edit { background: rgba(99,102,241,0.15); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.2); }
+        .act-edit:hover { background: rgba(99,102,241,0.25); }
+        .act-del  { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+        .act-del:hover { background: rgba(239,68,68,0.22); }
+
+        /* Empty state */
+        .empty-state { text-align: center; padding: 80px 20px; }
+        .empty-state .ei { font-size: 60px; opacity: 0.3; margin-bottom: 18px; }
+        .empty-state p { color: var(--t3); font-size: 14px; }
+
+        /* ── MODAL ── */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(10px); display: flex; align-items: center;
+            justify-content: center; z-index: 1000; padding: 20px;
+            opacity: 0; visibility: hidden; transition: var(--tr);
+        }
+        .overlay.active { opacity: 1; visibility: visible; }
+
+        .modal {
+            background: #0c1a24; border: 1px solid var(--border-a);
+            border-radius: var(--rl); width: 100%; max-width: 520px;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.6), 0 0 40px rgba(0,212,170,0.08);
+            transform: scale(0.88) translateY(24px); transition: var(--tr); overflow: hidden;
+        }
+        .overlay.active .modal { transform: scale(1) translateY(0); }
+
+        .modal-hd {
+            padding: 20px 24px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(0,212,170,0.05);
+        }
+        .modal-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .modal-close {
+            width: 34px; height: 34px; border: none;
+            background: rgba(255,255,255,0.06); color: var(--t2);
+            border-radius: 8px; cursor: pointer; font-size: 18px;
+            display: flex; align-items: center; justify-content: center; transition: var(--tr);
+        }
+        .modal-close:hover { background: rgba(239,68,68,0.2); color: #f87171; }
+        .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+        .modal-ft   { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+        .fg { display: flex; flex-direction: column; gap: 6px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-label { font-size: 11.5px; font-weight: 600; color: var(--t3); text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-ctrl {
+            padding: 11px 14px; background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border); border-radius: 10px;
+            color: var(--t1); font-family: 'Inter', sans-serif; font-size: 14px;
+            transition: var(--tr); outline: none; width: 100%;
+        }
+        .form-ctrl:focus { background: rgba(255,255,255,0.08); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,170,0.15); }
+        .form-ctrl::placeholder { color: var(--t3); }
+        .form-ctrl.invalid { border-color: #ef4444 !important; box-shadow: 0 0 0 3px rgba(239,68,68,0.15) !important; }
+        select.form-ctrl option { background: #0c1a24; color: var(--t1); }
+        textarea.form-ctrl { resize: vertical; min-height: 80px; }
+        .form-err { font-size: 11.5px; color: #f87171; min-height: 17px; }
+
+        /* ── CONFIRM ── */
+        .confirm-box {
+            background: #0c1a24; border: 1px solid rgba(239,68,68,0.35);
+            border-radius: var(--rl); padding: 32px; max-width: 380px; width: 90%;
+            text-align: center; box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+            transform: scale(0.88); transition: var(--tr);
+        }
+        .overlay.active .confirm-box { transform: scale(1); }
+        .ci { font-size: 52px; margin-bottom: 12px; }
+        .ct { font-size: 18px; font-weight: 700; color: var(--t1); margin-bottom: 10px; }
+        .cp { font-size: 13px; color: var(--t3); margin-bottom: 24px; line-height: 1.7; }
+        .ca { display: flex; gap: 10px; justify-content: center; }
+
+        /* ── TOAST ── */
+        #toast-box {
+            position: fixed; top: 24px; right: 24px; z-index: 3000;
+            display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+        }
+        .toast {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 18px; border-radius: var(--r);
+            background: #0e1f2d; border: 1px solid var(--border);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.5); min-width: 290px;
+            pointer-events: all; animation: tIn 0.3s ease;
+            font-size: 14px; font-weight: 500;
+        }
+        .toast.success { border-left: 3px solid var(--accent); }
+        .toast.error   { border-left: 3px solid #ef4444; }
+        .toast.info    { border-left: 3px solid #6366f1; }
+        .toast.warning { border-left: 3px solid #f59e0b; }
+        .toast-msg { color: var(--t1); flex: 1; }
+        @keyframes tIn  { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes tOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(110%); opacity: 0; } }
+        .toast.out { animation: tOut 0.3s ease forwards; }
+
+        /* ── NOTIF BAR ── */
+        #notif-bar {
+            display: none; align-items: center; gap: 12px;
+            padding: 12px 20px; border-radius: var(--r);
+            margin-bottom: 20px; font-size: 14px; font-weight: 500;
+        }
+        #notif-bar.show { display: flex; animation: nIn 0.3s ease; }
+        #notif-bar.success { background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.2); color: var(--accent-l); }
+        #notif-bar.error   { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: #f87171; }
+        @keyframes nIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: rgba(0,212,170,0.25); border-radius: 3px; }
+
+        @media (max-width: 768px) {
+            .page-header { flex-direction: column; gap: 12px; align-items: flex-start; }
+            .stats-grid  { grid-template-columns: 1fr 1fr; }
+            .form-row    { grid-template-columns: 1fr; }
+            .task-header-row { flex-direction: column; }
+            .task-actions { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav class="topnav">
+    <span class="nav-brand">📚 K66 – BTTH03</span>
+    <div class="nav-links">
+        <a href="index.html" class="nav-link">🏠 Trang chủ</a>
+        <a href="bai1.html" class="nav-link">🎓 Bài 1 – Sinh viên</a>
+        <a href="bai2.html" class="nav-link active">✅ Bài 2 – Công việc</a>
+    </div>
+</nav>
+
+<!-- ── TOAST ── -->
+<div id="toast-box"></div>
+
+<!-- ── CONFIRM ── -->
+<div class="overlay" id="ov-confirm">
+    <div class="confirm-box">
+        <div class="ci">⚠️</div>
+        <div class="ct">Xác nhận xóa</div>
+        <div class="cp" id="confirm-msg">Bạn có chắc muốn xóa công việc này?</div>
+        <div class="ca">
+            <button class="btn btn-ghost" onclick="closeConfirm()">↩ Hủy bỏ</button>
+            <button class="btn btn-danger" onclick="confirmDelete()">🗑️ Xóa</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── FORM MODAL ── -->
+<div class="overlay" id="ov-form">
+    <div class="modal">
+        <div class="modal-hd">
+            <div class="modal-title">
+                <span id="modal-icon">➕</span>
+                <span id="modal-title-text">Thêm Công Việc</span>
+            </div>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="fg">
+                <label class="form-label" for="f-title">📌 Tiêu đề công việc <span style="color:#f87171">*</span></label>
+                <input type="text" id="f-title" class="form-ctrl" placeholder="Nhập tiêu đề công việc" maxlength="80" />
+                <div class="form-err" id="e-title"></div>
+            </div>
+            <div class="fg">
+                <label class="form-label" for="f-desc">📝 Mô tả ngắn</label>
+                <textarea id="f-desc" class="form-ctrl" placeholder="Mô tả chi tiết công việc (tùy chọn)"></textarea>
+            </div>
+            <div class="form-row">
+                <div class="fg">
+                    <label class="form-label" for="f-due">📅 Hạn hoàn thành <span style="color:#f87171">*</span></label>
+                    <input type="date" id="f-due" class="form-ctrl" />
+                    <div class="form-err" id="e-due"></div>
+                </div>
+                <div class="fg">
+                    <label class="form-label" for="f-pri">🎯 Mức ưu tiên <span style="color:#f87171">*</span></label>
+                    <select id="f-pri" class="form-ctrl">
+                        <option value="">-- Chọn mức ưu tiên --</option>
+                        <option value="high">🔴 Cao (High)</option>
+                        <option value="medium">🟡 Trung bình (Medium)</option>
+                        <option value="low">🟢 Thấp (Low)</option>
+                    </select>
+                    <div class="form-err" id="e-pri"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-ft">
+            <button class="btn btn-ghost" onclick="closeModal()">Hủy</button>
+            <button class="btn btn-primary" onclick="handleSave()">💾 Lưu lại</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="container">
+    <!-- HEADER -->
+    <div class="page-header">
+        <div class="header-left">
+            <div class="header-icon">✅</div>
+            <div class="header-title">
+                <h1>Quản Lý Công Việc</h1>
+                <p>K66 – BTTH03 · HTML, CSS, JavaScript DOM</p>
+            </div>
+        </div>
+        <span class="badge badge-teal">📗 Bài 2 / 2</span>
+    </div>
+
+    <!-- NOTIF BAR -->
+    <div id="notif-bar" role="alert"></div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon si-teal">📋</div>
+            <div>
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">Tổng công việc</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon si-green">✅</div>
+            <div>
+                <div class="stat-value" id="stat-done">0</div>
+                <div class="stat-label">Đã hoàn thành</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon si-yellow">⏳</div>
+            <div>
+                <div class="stat-value" id="stat-todo">0</div>
+                <div class="stat-label">Chưa hoàn thành</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon si-red">🔥</div>
+            <div>
+                <div class="stat-value" id="stat-over">0</div>
+                <div class="stat-label">Quá hạn</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+        <div class="toolbar-info" id="toolbar-info">Đang tải dữ liệu...</div>
+        <button class="btn btn-primary" id="btn-add" onclick="openModal('add')">➕ Thêm công việc</button>
+    </div>
+
+    <!-- TASK LIST -->
+    <div id="task-list">
+        <!-- rendered by renderTasks() -->
+    </div>
+</div>
+
+<script>
+/* =================================================
+   BÀI 2 – QUẢN LÝ CÔNG VIỆC CÁ NHÂN
+   K66 BTTH03 – DOM & Event Handling
+   ================================================= */
+
+// ── 1. DỮ LIỆU & TRẠNG THÁI ──────────────────────
+let tasks     = [];
+let editIndex = -1;
+let delIndex  = -1;
+const LS_KEY  = 'k66_btth03_tasks';
+
+function getDefaultTasks() {
+    const today = new Date();
+    const d = (offset) => {
+        const dt = new Date(today);
+        dt.setDate(dt.getDate() + offset);
+        return dt.toISOString().split('T')[0];
+    };
+    return [
+        { title: 'Ôn tập môn Toán rời rạc',       desc: 'Ôn lý thuyết đồ thị và lý thuyết tập hợp trước kỳ thi.',  due: d(3),  priority: 'high',   done: false },
+        { title: 'Nộp báo cáo thực tập',            desc: 'Hoàn thiện báo cáo thực tập hè và nộp cho GVHD.',         due: d(7),  priority: 'high',   done: false },
+        { title: 'Làm bài tập BTTH03',               desc: 'Hoàn thiện bài 1 và bài 2 về DOM & Event Handling.',       due: d(2),  priority: 'high',   done: true  },
+        { title: 'Đọc tài liệu JavaScript ES6+',    desc: 'Đọc về arrow functions, destructuring, async/await.',      due: d(10), priority: 'medium', done: false },
+        { title: 'Họp nhóm dự án cuối kỳ',          desc: 'Phân công công việc và lập kế hoạch cho dự án.',           due: d(-1), priority: 'medium', done: true  },
+        { title: 'Cập nhật CV xin việc',             desc: 'Thêm kinh nghiệm thực tập và các dự án cá nhân vào CV.',  due: d(14), priority: 'low',    done: false },
+    ];
+}
+
+// ── 2. LOCALSTORAGE ───────────────────────────────
+function loadTasks() {
+    const raw = localStorage.getItem(LS_KEY);
+    tasks = raw ? JSON.parse(raw) : getDefaultTasks();
+    if (!raw) saveTasks();
+}
+
+function saveTasks() {
+    localStorage.setItem(LS_KEY, JSON.stringify(tasks));
+}
+
+// ── 3. RENDER DANH SÁCH ──────────────────────────
+function renderTasks() {
+    const list = document.getElementById('task-list');
+    const info = document.getElementById('toolbar-info');
+
+    if (tasks.length === 0) {
+        list.innerHTML = `
+            <div class="empty-state">
+                <div class="ei">📭</div>
+                <p>Chưa có công việc nào.<br>Nhấn <strong>Thêm công việc</strong> để bắt đầu!</p>
+            </div>`;
+        info.textContent = 'Danh sách trống';
+        return;
+    }
+
+    info.textContent = `📋 ${tasks.length} công việc`;
+
+    list.innerHTML = tasks.map((t, i) => {
+        const overdue  = !t.done && t.due && new Date(t.due) < new Date(new Date().toDateString());
+        const priClass = { high:'pri-high', medium:'pri-medium', low:'pri-low' }[t.priority] || '';
+        const priTag   = renderPriTag(t.priority);
+        const dueTag   = t.due ? renderDueTag(t.due, t.done) : '';
+        const statusTag= t.done
+            ? `<span class="tag tag-done">✅ Hoàn thành</span>`
+            : (overdue ? `<span class="tag tag-over">🔥 Quá hạn</span>` : `<span class="tag tag-todo">⏳ Đang làm</span>`);
+
+        return `
+        <div class="task-card ${priClass} ${t.done ? 'done' : ''}" id="task-card-${i}">
+            <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleDone(${i})" title="Đánh dấu hoàn thành">
+                ${t.done ? '✓' : ''}
+            </div>
+            <div class="task-body">
+                <div class="task-header-row">
+                    <div class="task-title">${t.title}</div>
+                    <div class="task-actions">
+                        <button class="act-btn act-edit" onclick="openModal('edit',${i})">✏️ Sửa</button>
+                        <button class="act-btn act-del"  onclick="showConfirm(${i})">🗑️ Xóa</button>
+                    </div>
+                </div>
+                ${t.desc ? `<div class="task-desc">${t.desc}</div>` : ''}
+                <div class="task-meta">
+                    ${priTag}
+                    ${dueTag}
+                    ${statusTag}
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function renderPriTag(p) {
+    const map = {
+        high:   ['tag-hi',  '🔴 Cao'],
+        medium: ['tag-med', '🟡 Trung bình'],
+        low:    ['tag-low', '🟢 Thấp'],
+    };
+    const [cls, label] = map[p] || ['tag-todo', '—'];
+    return `<span class="tag ${cls}">${label}</span>`;
+}
+
+function renderDueTag(due, done) {
+    const [y, m, d] = due.split('-');
+    const dateStr = `${d}/${m}/${y}`;
+    const overdue = !done && new Date(due) < new Date(new Date().toDateString());
+    return `<span class="tag ${overdue ? 'tag-over' : 'tag-date'}">📅 ${dateStr}</span>`;
+}
+
+// ── 4. THỐNG KÊ ───────────────────────────────────
+function updateTaskSummary() {
+    const total  = tasks.length;
+    const done   = tasks.filter(t => t.done).length;
+    const todo   = total - done;
+    const today  = new Date(new Date().toDateString());
+    const over   = tasks.filter(t => !t.done && t.due && new Date(t.due) < today).length;
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-done').textContent  = done;
+    document.getElementById('stat-todo').textContent  = todo;
+    document.getElementById('stat-over').textContent  = over;
+}
+
+// ── 5. MODAL ─────────────────────────────────────
+function openModal(mode, idx = -1) {
+    resetForm();
+    editIndex = (mode === 'edit') ? idx : -1;
+
+    document.getElementById('modal-icon').textContent      = mode === 'add' ? '➕' : '✏️';
+    document.getElementById('modal-title-text').textContent = mode === 'add' ? 'Thêm Công Việc Mới' : 'Cập Nhật Công Việc';
+
+    if (mode === 'edit') {
+        const t = tasks[idx];
+        document.getElementById('f-title').value = t.title;
+        document.getElementById('f-desc').value  = t.desc || '';
+        document.getElementById('f-due').value   = t.due;
+        document.getElementById('f-pri').value   = t.priority;
+    }
+
+    document.getElementById('ov-form').classList.add('active');
+    setTimeout(() => document.getElementById('f-title').focus(), 300);
+}
+
+function closeModal() {
+    document.getElementById('ov-form').classList.remove('active');
+    resetForm();
+    editIndex = -1;
+}
+
+function resetForm() {
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-desc').value  = '';
+    document.getElementById('f-due').value   = '';
+    document.getElementById('f-pri').value   = '';
+    ['title','due','pri'].forEach(k => {
+        const eEl = document.getElementById('e-' + k);
+        const fEl = document.getElementById('f-' + k);
+        if (eEl) eEl.textContent = '';
+        if (fEl) fEl.classList.remove('invalid');
+    });
+}
+
+// ── 6. VALIDATION ─────────────────────────────────
+function validateForm() {
+    let ok = true;
+    const err = (k, msg) => {
+        document.getElementById('e-' + k).textContent = msg;
+        document.getElementById('f-' + k).classList.add('invalid');
+        ok = false;
+    };
+    ['title','due','pri'].forEach(k => {
+        document.getElementById('e-' + k).textContent = '';
+        document.getElementById('f-' + k).classList.remove('invalid');
+    });
+
+    const title = document.getElementById('f-title').value.trim();
+    const due   = document.getElementById('f-due').value;
+    const pri   = document.getElementById('f-pri').value;
+
+    if (!title)            err('title', '⚠ Tiêu đề công việc không được để trống.');
+    else if (title.length < 3) err('title', '⚠ Tiêu đề phải có ít nhất 3 ký tự.');
+
+    if (!due) {
+        err('due', '⚠ Vui lòng chọn hạn hoàn thành.');
+    }
+
+    if (!pri) err('pri', '⚠ Vui lòng chọn mức ưu tiên.');
+
+    return ok;
+}
+
+// ── 7. LƯU ───────────────────────────────────────
+function handleSave() {
+    if (!validateForm()) return;
+
+    const task = {
+        title:    document.getElementById('f-title').value.trim(),
+        desc:     document.getElementById('f-desc').value.trim(),
+        due:      document.getElementById('f-due').value,
+        priority: document.getElementById('f-pri').value,
+        done:     editIndex !== -1 ? tasks[editIndex].done : false,
+    };
+
+    if (editIndex === -1) {
+        tasks.push(task);
+        showToast('✅ Thêm công việc thành công!', 'success');
+        showNotif('✅ Đã thêm công việc "' + task.title + '" vào danh sách.', 'success');
+    } else {
+        tasks[editIndex] = task;
+        showToast('✅ Cập nhật công việc thành công!', 'success');
+        showNotif('✅ Đã cập nhật công việc "' + task.title + '".', 'success');
+    }
+
+    saveTasks();
+    renderTasks();
+    updateTaskSummary();
+    closeModal();
+}
+
+// ── 8. XÓA ───────────────────────────────────────
+function showConfirm(idx) {
+    delIndex = idx;
+    document.getElementById('confirm-msg').textContent =
+        `Bạn có chắc muốn xóa công việc "${tasks[idx].title}"? Hành động này không thể hoàn tác.`;
+    document.getElementById('ov-confirm').classList.add('active');
+}
+
+function closeConfirm() {
+    document.getElementById('ov-confirm').classList.remove('active');
+    delIndex = -1;
+}
+
+function confirmDelete() {
+    if (delIndex === -1) return;
+    const title = tasks[delIndex].title;
+    tasks.splice(delIndex, 1);
+    saveTasks();
+    renderTasks();
+    updateTaskSummary();
+    closeConfirm();
+    showToast(`🗑️ Đã xóa công việc "${title}".`, 'error');
+    showNotif(`🗑️ Đã xóa công việc "${title}" khỏi danh sách.`, 'error');
+}
+
+// ── 9. ĐỔI TRẠNG THÁI HOÀN THÀNH ─────────────────
+function toggleDone(idx) {
+    tasks[idx].done = !tasks[idx].done;
+    saveTasks();
+    renderTasks();
+    updateTaskSummary();
+    const t = tasks[idx];
+    if (t.done) {
+        showToast(`🎉 Hoàn thành: "${t.title}"`, 'success');
+    } else {
+        showToast(`↩ Đã bỏ đánh dấu: "${t.title}"`, 'info');
+    }
+}
+
+// ── 10. TOAST ─────────────────────────────────────
+function showToast(msg, type = 'info') {
+    const icons = { success:'✅', error:'🗑️', info:'ℹ️', warning:'⚠️' };
+    const box   = document.getElementById('toast-box');
+    const el    = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span>${icons[type]}</span><span class="toast-msg">${msg}</span>`;
+    box.appendChild(el);
+    setTimeout(() => {
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 300);
+    }, 3500);
+}
+
+// ── 11. NOTIFICATION BAR ──────────────────────────
+function showNotif(msg, type = 'success') {
+    const el = document.getElementById('notif-bar');
+    el.className = 'show ' + type;
+    el.innerHTML = `<span>${msg}</span>`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.className = '', 4500);
+}
+
+// ── 12. KEYBOARD & BACKDROP ───────────────────────
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal(); closeConfirm(); }
+});
+document.getElementById('ov-form').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('ov-confirm').addEventListener('click', e => { if (e.target === e.currentTarget) closeConfirm(); });
+
+// ── 13. KHỞI CHẠY ────────────────────────────────
+(function init() {
+    loadTasks();
+    renderTasks();
+    updateTaskSummary();
+})();
+</script>
+</body>
+</html>
