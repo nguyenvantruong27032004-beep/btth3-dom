@@ -24,12 +24,11 @@
             background: var(--bg);
             color: var(--t1);
             min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 40px 24px;
-            overflow-x: hidden;
+            display: flex; /* Sidebar Layout */
+            flex-direction: row;
+            align-items: stretch;
+            justify-content: flex-start;
+            overflow: hidden; /* Prevent body scroll */
         }
 
         /* Background orbs */
@@ -41,7 +40,100 @@
         .orb2 { width: 400px; height: 400px; bottom: -120px; right: -100px; background: rgba(0,212,170,0.1); }
         .orb3 { width: 300px; height: 300px; top: 40%; left: 50%; transform: translate(-50%,-50%); background: rgba(168,85,247,0.06); }
 
-        .content { position: relative; z-index: 1; width: 100%; max-width: 860px; }
+        /* Sidebar Styles */
+        .sidebar {
+            width: 280px;
+            background: rgba(255,255,255,0.02);
+            border-right: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            padding: 32px 24px;
+            z-index: 10;
+        }
+        .sidebar-logo {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #e8eaf6 0%, #a5b4fc 50%, #5eead4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 40px;
+            letter-spacing: -0.5px;
+        }
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            color: var(--t2);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14.5px;
+            transition: var(--tr);
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+        .nav-item:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--t1);
+        }
+        .nav-item.active {
+            background: rgba(99,102,241,0.15);
+            color: #a5b4fc;
+            border-color: rgba(99,102,241,0.3);
+            box-shadow: 0 4px 20px rgba(99,102,241,0.1);
+        }
+        .nav-icon {
+            font-size: 18px;
+        }
+
+        /* Main View */
+        .main-view {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+            align-items: center; /* Center home content */
+        }
+        .main-view.iframe-active {
+            padding: 0;
+            align-items: stretch;
+            overflow: hidden;
+        }
+
+        .main-view::-webkit-scrollbar { width: 6px; }
+        .main-view::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+        .content {
+            position: relative; 
+            z-index: 1; 
+            width: 100%; 
+            max-width: 860px; 
+            padding: 40px 24px;
+            display: none;
+            animation: fadeUp 0.4s ease both;
+        }
+        .content.active { display: block; }
+
+        .app-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+            background: var(--bg);
+            flex: 1;
+            z-index: 2;
+            animation: fadeUp 0.4s ease both;
+        }
+        .app-frame.active { display: block; }
 
         /* ── HERO ── */
         .hero { text-align: center; margin-bottom: 56px; }
@@ -50,19 +142,16 @@
             padding: 8px 20px; border-radius: 30px; font-size: 13px; font-weight: 600;
             background: rgba(99,102,241,0.12); color: #a5b4fc;
             border: 1px solid rgba(99,102,241,0.25); margin-bottom: 24px;
-            animation: fadeDown 0.6s ease;
         }
         .hero h1 {
             font-size: clamp(32px, 6vw, 52px); font-weight: 800;
             letter-spacing: -1.5px; line-height: 1.1; margin-bottom: 18px;
             background: linear-gradient(135deg, #e8eaf6 0%, #a5b4fc 50%, #5eead4 100%);
             -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            animation: fadeDown 0.6s ease 0.1s both;
         }
         .hero p {
             font-size: 17px; color: var(--t2); max-width: 560px;
             margin: 0 auto 32px; line-height: 1.7;
-            animation: fadeDown 0.6s ease 0.2s both;
         }
 
         /* ── CARDS ── */
@@ -75,10 +164,9 @@
             background: rgba(255,255,255,0.035); border: 1px solid var(--border);
             border-radius: var(--r); padding: 32px; position: relative; overflow: hidden;
             transition: var(--tr); text-decoration: none; display: block;
-            animation: fadeUp 0.6s ease both;
             backdrop-filter: blur(10px);
+            cursor: pointer;
         }
-        .card:nth-child(2) { animation-delay: 0.1s; }
 
         .card::before {
             content: ''; position: absolute; inset: 0; opacity: 0; transition: var(--tr);
@@ -133,7 +221,6 @@
         .know-section {
             background: rgba(255,255,255,0.03); border: 1px solid var(--border);
             border-radius: var(--r); padding: 32px;
-            animation: fadeUp 0.6s ease 0.3s both;
         }
         .know-title {
             font-size: 16px; font-weight: 700; margin-bottom: 24px;
@@ -155,7 +242,6 @@
             margin-top: 24px;
             background: rgba(255,255,255,0.03); border: 1px solid var(--border);
             border-radius: var(--r); padding: 28px;
-            animation: fadeUp 0.6s ease 0.4s both;
         }
         .score-title { font-size: 15px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
         .score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
@@ -177,7 +263,11 @@
         @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
         @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:translateY(0); } }
 
-        @media (max-width: 600px) {
+        @media (max-width: 900px) {
+            body { flex-direction: column; overflow: auto; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 20px; }
+            .main-view { height: auto; overflow: visible; padding: 20px 16px; }
+            .main-view.iframe-active { height: 100vh; overflow: hidden; padding: 0; }
             .know-grid  { grid-template-columns: 1fr; }
             .cards-grid { grid-template-columns: 1fr; }
         }
@@ -185,109 +275,179 @@
 </head>
 <body>
 
-<div class="orb orb1"></div>
-<div class="orb orb2"></div>
-<div class="orb orb3"></div>
-
-<div class="content">
-    <!-- HERO -->
-    <div class="hero">
-        <div class="hero-badge">📚 K66 · Học kỳ 1 · 2024–2025</div>
-        <h1>BTTH03 – HTML, CSS<br>& JavaScript DOM</h1>
-        <p>Bài thực hành tập trung vào thao tác DOM và xử lý sự kiện bằng JavaScript thuần — không dùng framework.</p>
-    </div>
-
-    <!-- EXERCISE CARDS -->
-    <div class="cards-grid">
-        <a href="bai1.html" class="card card-blue">
-            <div class="card-num">Bài 1 / 2</div>
-            <div class="card-icon">🎓</div>
-            <h2>Quản Lý Sinh Viên</h2>
-            <p>Xây dựng trang quản lý sinh viên đầy đủ chức năng CRUD với bảng dữ liệu, popup form và thống kê lớp học.</p>
-            <ul class="card-features">
-                <li>Hiển thị danh sách sinh viên dạng bảng</li>
-                <li>Thêm / Sửa / Xóa sinh viên</li>
-                <li>Form popup modal với validation</li>
-                <li>Thống kê tổng SV và điểm TB</li>
-                <li>Lưu dữ liệu với localStorage</li>
-            </ul>
-            <span class="card-cta">Mở bài 1 →</span>
+<!-- Sidebar -->
+<aside class="sidebar">
+    <div class="sidebar-logo">K66 - BTTH03</div>
+    <nav class="sidebar-nav">
+        <a class="nav-item active" data-target="home">
+            <span class="nav-icon">🏠</span> Trang chủ
         </a>
-
-        <a href="bai2.html" class="card card-teal">
-            <div class="card-num">Bài 2 / 2</div>
-            <div class="card-icon">✅</div>
-            <h2>Quản Lý Công Việc</h2>
-            <p>Xây dựng ứng dụng to-do list cá nhân với thẻ công việc, đánh dấu hoàn thành và mức ưu tiên trực quan.</p>
-            <ul class="card-features">
-                <li>Danh sách công việc dạng card</li>
-                <li>Thêm / Sửa / Xóa công việc</li>
-                <li>Đánh dấu hoàn thành / chưa hoàn thành</li>
-                <li>Mức ưu tiên: Cao / Trung bình / Thấp</li>
-                <li>Thống kê tổng – done – pending – quá hạn</li>
-            </ul>
-            <span class="card-cta">Mở bài 2 →</span>
+        <a class="nav-item" data-target="bai1.html">
+            <span class="nav-icon">🎓</span> Bài 1: Quản Lý Sinh Viên
         </a>
-    </div>
+        <a class="nav-item" data-target="bai2.html">
+            <span class="nav-icon">✅</span> Bài 2: Quản Lý Công Việc
+        </a>
+    </nav>
+</aside>
 
-    <!-- KNOWLEDGE SCOPE -->
-    <div class="know-section">
-        <div class="know-title">📖 Phạm vi kiến thức cần nắm</div>
-        <div class="know-grid">
-            <div class="know-group">
-                <h3>🔵 DOM Manipulation</h3>
-                <div class="know-items">
-                    <div class="know-item"><span>🎯</span> getElementById, querySelector</div>
-                    <div class="know-item"><span>✏️</span> innerText, innerHTML, value</div>
-                    <div class="know-item"><span>🎨</span> classList.add / remove / toggle</div>
-                    <div class="know-item"><span>👁️</span> Hiển thị / ẩn popup</div>
-                    <div class="know-item"><span>🗃️</span> Render bảng / danh sách từ mảng</div>
-                </div>
+<!-- Main Area -->
+<main class="main-view" id="main-view">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+
+    <!-- Home View -->
+    <div class="content active" id="home-view">
+        <div class="hero">
+            <div class="hero-badge">📚 K66 · Học kỳ 1 · 2024–2025</div>
+            <h1>BTTH03 – HTML, CSS<br>& JavaScript DOM</h1>
+            <p>Bài thực hành tập trung vào thao tác DOM và xử lý sự kiện bằng JavaScript thuần — không dùng framework.</p>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card card-blue" data-target="bai1.html">
+                <div class="card-num">Bài 1 / 2</div>
+                <div class="card-icon">🎓</div>
+                <h2>Quản Lý Sinh Viên</h2>
+                <p>Xây dựng trang quản lý sinh viên đầy đủ chức năng CRUD với bảng dữ liệu, popup form và thống kê lớp học.</p>
+                <ul class="card-features">
+                    <li>Hiển thị danh sách sinh viên dạng bảng</li>
+                    <li>Thêm / Sửa / Xóa sinh viên</li>
+                    <li>Form popup modal với validation</li>
+                    <li>Thống kê tổng SV và điểm TB</li>
+                    <li>Lưu dữ liệu với localStorage</li>
+                </ul>
+                <span class="card-cta">Mở bài 1 →</span>
             </div>
-            <div class="know-group">
-                <h3>🟢 Event Handling</h3>
-                <div class="know-items">
-                    <div class="know-item"><span>🖱️</span> addEventListener('click')</div>
-                    <div class="know-item"><span>📋</span> Sự kiện submit form</div>
-                    <div class="know-item"><span>☑️</span> Sự kiện change / checkbox</div>
-                    <div class="know-item"><span>⚠️</span> Xác nhận trước khi xóa</div>
-                    <div class="know-item"><span>🔔</span> Thông báo sau thao tác</div>
+
+            <div class="card card-teal" data-target="bai2.html">
+                <div class="card-num">Bài 2 / 2</div>
+                <div class="card-icon">✅</div>
+                <h2>Quản Lý Công Việc</h2>
+                <p>Xây dựng ứng dụng to-do list cá nhân với thẻ công việc, đánh dấu hoàn thành và mức ưu tiên trực quan.</p>
+                <ul class="card-features">
+                    <li>Danh sách công việc dạng card</li>
+                    <li>Thêm / Sửa / Xóa công việc</li>
+                    <li>Đánh dấu hoàn thành / chưa hoàn thành</li>
+                    <li>Mức ưu tiên: Cao / Trung bình / Thấp</li>
+                    <li>Thống kê tổng – done – pending – quá hạn</li>
+                </ul>
+                <span class="card-cta">Mở bài 2 →</span>
+            </div>
+        </div>
+
+        <div class="know-section">
+            <div class="know-title">📖 Phạm vi kiến thức cần nắm</div>
+            <div class="know-grid">
+                <div class="know-group">
+                    <h3>🔵 DOM Manipulation</h3>
+                    <div class="know-items">
+                        <div class="know-item"><span>🎯</span> getElementById, querySelector</div>
+                        <div class="know-item"><span>✏️</span> innerText, innerHTML, value</div>
+                        <div class="know-item"><span>🎨</span> classList.add / remove / toggle</div>
+                        <div class="know-item"><span>👁️</span> Hiển thị / ẩn popup</div>
+                        <div class="know-item"><span>🗃️</span> Render bảng / danh sách từ mảng</div>
+                    </div>
+                </div>
+                <div class="know-group">
+                    <h3>🟢 Event Handling</h3>
+                    <div class="know-items">
+                        <div class="know-item"><span>🖱️</span> addEventListener('click')</div>
+                        <div class="know-item"><span>📋</span> Sự kiện submit form</div>
+                        <div class="know-item"><span>☑️</span> Sự kiện change / checkbox</div>
+                        <div class="know-item"><span>⚠️</span> Xác nhận trước khi xóa</div>
+                        <div class="know-item"><span>🔔</span> Thông báo sau thao tác</div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- SCORE GUIDE -->
-    <div class="score-section">
-        <div class="score-title">🏆 Thang điểm chấm (mỗi bài / 10 điểm)</div>
-        <div class="score-grid">
-            <div class="score-item">
-                <span class="score-label">Cấu trúc HTML</span>
-                <span class="score-pts">2đ</span>
+        <div class="score-section">
+            <div class="score-title">🏆 Thang điểm chấm (mỗi bài / 10 điểm)</div>
+            <div class="score-grid">
+                <div class="score-item">
+                    <span class="score-label">Cấu trúc HTML</span>
+                    <span class="score-pts">2đ</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">Thao tác DOM</span>
+                    <span class="score-pts">2đ</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">Xử lý sự kiện</span>
+                    <span class="score-pts">3đ</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">CRUD hoàn chỉnh</span>
+                    <span class="score-pts">2đ</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">Giao diện & thống kê</span>
+                    <span class="score-pts">1đ</span>
+                </div>
             </div>
-            <div class="score-item">
-                <span class="score-label">Thao tác DOM</span>
-                <span class="score-pts">2đ</span>
-            </div>
-            <div class="score-item">
-                <span class="score-label">Xử lý sự kiện</span>
-                <span class="score-pts">3đ</span>
-            </div>
-            <div class="score-item">
-                <span class="score-label">CRUD hoàn chỉnh</span>
-                <span class="score-pts">2đ</span>
-            </div>
-            <div class="score-item">
-                <span class="score-label">Giao diện & thống kê</span>
-                <span class="score-pts">1đ</span>
-            </div>
+        </div>
+
+        <div class="footer">
+            <p>K66 · BTTH03 · HTML, CSS, JavaScript DOM &amp; Event Handling</p>
         </div>
     </div>
 
-    <div class="footer">
-        <p>K66 · BTTH03 · HTML, CSS, JavaScript DOM &amp; Event Handling</p>
-    </div>
-</div>
+    <!-- Iframe View -->
+    <iframe id="app-frame" class="app-frame" src=""></iframe>
+</main>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const navItems = document.querySelectorAll('.nav-item');
+        const cards = document.querySelectorAll('.card');
+        const homeView = document.getElementById('home-view');
+        const appFrame = document.getElementById('app-frame');
+        const mainView = document.getElementById('main-view');
+
+        // Hàm chuyển đổi nội dung
+        function switchContent(target) {
+            // Cập nhật trạng thái active trên sidebar
+            navItems.forEach(item => {
+                if(item.dataset.target === target) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+
+            if (target === 'home') {
+                appFrame.classList.remove('active');
+                appFrame.src = ''; // reset src
+                homeView.classList.add('active');
+                mainView.classList.remove('iframe-active');
+            } else {
+                homeView.classList.remove('active');
+                appFrame.src = target;
+                appFrame.classList.add('active');
+                mainView.classList.add('iframe-active');
+            }
+        }
+
+        // Lắng nghe sự kiện click trên sidebar menu
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                switchContent(item.dataset.target);
+            });
+        });
+
+        // Lắng nghe sự kiện click trên các card ở trang chủ
+        cards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = card.dataset.target;
+                switchContent(target);
+            });
+        });
+    });
+</script>
 
 </body>
 </html>
